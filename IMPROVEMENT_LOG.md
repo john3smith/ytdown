@@ -1291,3 +1291,9 @@ named OpenSSL/SQLite ABIs were inspected and retained to protect loading/TLS.
 - Change: reuse scoped authenticated media-info and validated post identity plus direct user.username, retain anonymous fallback and propagate security/cancellation errors.
 - Validation: 187 release JVM tests pass including seven new owner tests; release lint 0 errors, 25 warnings. Actual authenticated Instagram account scan/download remains unverified; emulator UI observations stalled. Build/sign/package and delivery receipts are retained locally.
 - Implementation: Claude CLI claude-opus-5-5 medium; review/build/verification: main Codex agent.
+
+## 2026-12-12 Download start toast (1.9.47)
+- Baseline: feature/skip-duplicate-downloads-20261128 at 27943b2 (v1.9.46), clean before edits.
+- Change: starting a download directly (not queued) now shows a short toast like the queue-added one: "다운로드를 시작했습니다." for single links and "계정 전체 미디어 검색을 시작했습니다." for account scans. Shown only after the task really started; login/storage failures keep their own messages and queued auto-starts stay silent.
+- Validation: x86_64 testDebugUnitTest and assembleRelease for x86_64/arm64-v8a pass; both APKs signed with the existing lineage and verified at API 24-36. Emulator (API 35, fresh install): start toast and queue-added toast both observed; first download completed with a nonempty MP4.
+- Implementation: Claude CLI claude-opus-5-5.

@@ -1247,6 +1247,11 @@ public final class MainActivity extends Activity {
         }
         lastCancelButtonPressAt = 0;
         startTask(task);
+        // Mirror the queue-added toast for the first download, but only once it really started
+        // (login/storage failures already show their own message).
+        if (task.account ? accountTask == task : (downloading && activeTask == task)) {
+            toast(task.account ? R.string.account_download_started : R.string.download_started);
+        }
     }
 
     private void startTask(DownloadQueue.Task task) {
