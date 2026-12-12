@@ -19,6 +19,7 @@
     <string name="info">i</string>
     <string name="link_label">링크</string>
     <string name="immediate_download">바로 다운로드</string>
+    <string name="clear_url">주소 지우기</string>
     <string name="url_hint">YouTube, X, Instagram 링크</string>
     <string name="paste">붙여넣기</string>
     <string name="download">다운로드</string>

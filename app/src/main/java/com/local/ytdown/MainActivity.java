@@ -37,6 +37,8 @@ import android.webkit.WebSettings;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -345,12 +347,6 @@ public final class MainActivity extends Activity {
         urlInput.setSingleLine(true);
         urlInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         urlInput.setTextSize(15);
-        urlInput.setPadding(dp(14), 0, dp(14), 0);
-        urlInput.setBackground(rounded(Color.WHITE, getColor(R.color.border), 1, 6));
-        LinearLayout.LayoutParams urlParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(52));
-        urlParams.bottomMargin = dp(20);
-        root.addView(urlInput, urlParams);
 
         Button webPageButton = commandButton(R.string.view_current_webpage, false);
         LinearLayout.LayoutParams webPageParams = new LinearLayout.LayoutParams(
@@ -560,7 +556,7 @@ public final class MainActivity extends Activity {
         urlInput.setTextColor(getColor(R.color.text_primary));
         urlInput.setHintTextColor(getColor(R.color.text_secondary));
         urlInput.setBackground(rounded(getColor(R.color.input_surface), getColor(R.color.border), 1, 14));
-        place(composer, urlInput, 12);
+        place(composer, urlField(), 12);
 
         LinearLayout options = new LinearLayout(this);
         options.setOrientation(LinearLayout.VERTICAL);
@@ -2447,6 +2443,37 @@ public final class MainActivity extends Activity {
         place(card, dashboardText(title, 18, getColor(R.color.text_primary), true), subtitle == null ? 16 : 8);
         if (subtitle != null) place(card, dashboardText(subtitle, 12, getColor(R.color.text_secondary), false), 18);
         return card;
+    }
+
+    private FrameLayout urlField() {
+        FrameLayout field = new FrameLayout(this);
+        urlInput.setPadding(dp(14), 0, dp(56), 0);
+        field.addView(urlInput, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+
+        ImageButton clear = new ImageButton(this);
+        clear.setImageResource(R.drawable.ic_clear_url);
+        clear.setColorFilter(getColor(R.color.text_secondary));
+        clear.setContentDescription(getString(R.string.clear_url));
+        clear.setBackgroundResource(android.R.drawable.list_selector_background);
+        clear.setPadding(0, 0, 0, 0);
+        clear.setOnClickListener(v -> {
+            urlInput.getText().clear();
+            urlInput.setError(null);
+            urlInput.requestFocus();
+        });
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                dp(48), dp(48), Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        params.rightMargin = dp(4);
+        field.addView(clear, params);
+        clear.setVisibility(urlInput.length() == 0 ? View.GONE : View.VISIBLE);
+        urlInput.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                clear.setVisibility(s.length() == 0 ? View.GONE : View.VISIBLE);
+            }
+            @Override public void afterTextChanged(android.text.Editable s) {}
+        });
+        return field;
     }
 
     private void place(LinearLayout parent, View child, int bottomDp) {
