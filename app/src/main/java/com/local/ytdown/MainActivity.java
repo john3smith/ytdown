@@ -96,6 +96,7 @@ public final class MainActivity extends Activity {
     private Switch immediateDownloadSwitch;
     private Switch wifiOnlySwitch;
     private Switch audioOnlySwitch;
+    private Switch saveCopySwitch;
     private Switch httpsAssistSwitch;
     private ProgressBar progressBar;
     private TextView videoTitleText;
@@ -569,7 +570,12 @@ public final class MainActivity extends Activity {
         qualitySpinner.setMinimumHeight(dp(52));
         qualitySpinner.setBackground(rounded(Color.WHITE, getColor(R.color.border), 1, 12));
         place(options, qualitySpinner, 4);
-        for (Switch toggle : new Switch[]{audioOnlySwitch, immediateDownloadSwitch, wifiOnlySwitch, httpsAssistSwitch}) {
+        saveCopySwitch = new Switch(this);
+        saveCopySwitch.setText(R.string.save_copy);
+        saveCopySwitch.setTextColor(getColor(R.color.text_primary));
+        saveCopySwitch.setSingleLine(false);
+        saveCopySwitch.setSwitchPadding(dp(12));
+        for (Switch toggle : new Switch[]{saveCopySwitch, audioOnlySwitch, immediateDownloadSwitch, wifiOnlySwitch, httpsAssistSwitch}) {
             toggle.setTextSize(13);
             toggle.setMinHeight(dp(52));
             toggle.setPadding(0, dp(6), 0, dp(6));
@@ -592,6 +598,7 @@ public final class MainActivity extends Activity {
         Runnable optionSummary = () -> {
             boolean expanded = options.getVisibility() == View.VISIBLE;
             String selected = audioOnlySwitch.isChecked() ? "M4A 음원" : qualitySpinner.getSelectedItem() + " · 동영상";
+            if (saveCopySwitch.isChecked()) selected += " · 한 번 더 저장";
             String action = getString(expanded ? R.string.collapse_download_options : R.string.expand_download_options);
             android.text.SpannableString label = new android.text.SpannableString(action + "\n" + selected);
             label.setSpan(new android.text.style.RelativeSizeSpan(0.86f), action.length() + 1, label.length(), 0);
@@ -618,6 +625,7 @@ public final class MainActivity extends Activity {
             optionSummary.run();
         });
         optionSummary.run();
+        saveCopySwitch.setOnCheckedChangeListener((button, checked) -> optionSummary.run());
         place(composer, optionsButton, 8);
         place(composer, options, 12);
         pasteButton.setTextSize(13);
@@ -1086,7 +1094,7 @@ public final class MainActivity extends Activity {
         boolean audioOnly = accountTask != null && accountTask.audioOnly;
         String url;
         int skippedBefore = bulkSkipped;
-        // Only links that never finished successfully in this mode are downloaded again.
+        // Skip only when the output still exists.
         while ((url = bulkMediaUrls.pollFirst()) != null
                 && isBulkMediaAlreadyDownloaded(url, format, audioOnly)) {
             bulkSkipped++;
@@ -1106,18 +1114,9 @@ public final class MainActivity extends Activity {
     }
 
     private boolean isBulkMediaAlreadyDownloaded(String url, String format, boolean audioOnly) {
-        if (DownloadedMediaHistory.contains(this, url, format, audioOnly)) {
-            return true;
-        }
-        if (audioOnly) {
-            String existing = ExistingDownloadLookup.findExistingMediaForUrl(
-                    this, publicDownloadDirectory(), url, true, true);
-            if (existing != null) {
-                DownloadedMediaHistory.record(this, url, format, true);
-                return true;
-            }
-        }
-        return false;
+        // Social posts may have several files. Check each one after discovery.
+        return ExistingDownloadLookup.findExistingMediaForUrl(
+                this, publicDownloadDirectory(), url, audioOnly, false) != null;
     }
 
     private File publicDownloadDirectory() {
@@ -1128,13 +1127,10 @@ public final class MainActivity extends Activity {
 
     private String findAlreadyDownloadedReason(DownloadQueue.Task task) {
         if (task == null || task.account) return null;
-        if (DownloadedMediaHistory.contains(this, task.url, task.format, task.audioOnly)) {
-            return "이미 다운로드한 링크라 중복 다운로드를 건너뛰었습니다.";
-        }
+        if (!task.copyPrefix.isEmpty()) return null;
         String existing = ExistingDownloadLookup.findExistingMediaForUrl(
                 this, publicDownloadDirectory(), task.url, task.audioOnly, false);
         if (existing != null) {
-            DownloadedMediaHistory.record(this, task.url, task.format, task.audioOnly);
             return "이미 저장된 파일 확인(" + existing + "): 중복 다운로드를 건너뛰었습니다.";
         }
         return null;
@@ -1191,7 +1187,7 @@ public final class MainActivity extends Activity {
 
     private void enqueueOrStart(String url, String format) {
         enqueueTask(new DownloadQueue.Task(DownloadUrlPolicy.normalize(url), format,
-                false, audioOnlySwitch.isChecked(), httpsAssistSwitch.isChecked()));
+                false, audioOnlySwitch.isChecked(), httpsAssistSwitch.isChecked(), saveCopySwitch.isChecked()));
     }
 
     private void enqueueTask(DownloadQueue.Task task) {
@@ -1230,6 +1226,7 @@ public final class MainActivity extends Activity {
                 return;
             }
             downloadQueue.offer(task, activeUrl);
+            if (!task.copyPrefix.isEmpty()) saveCopySwitch.setChecked(false);
             updateQueueUi();
             Toast.makeText(this, getString(accountRescan ? R.string.account_rescan_queued
                             : R.string.queue_added, downloadQueue.size()),
@@ -1246,6 +1243,7 @@ public final class MainActivity extends Activity {
         // Mirror the queue-added toast for the first download, but only once it really started
         // (login/storage failures already show their own message).
         if (task.account ? accountTask == task : (downloading && activeTask == task)) {
+            if (!task.copyPrefix.isEmpty()) saveCopySwitch.setChecked(false);
             toast(task.account ? R.string.account_download_started : R.string.download_started);
         }
     }
@@ -1315,7 +1313,7 @@ public final class MainActivity extends Activity {
             workerLogUrl.set(task.url);
             try {
                 synchronized (IncompleteFiles.IO_LOCK) {
-                    executeDownload(task.url, outputDirectory, task.format, task.audioOnly, task.httpsAssist,
+                    executeDownload(task.url, outputDirectory, task.format, task.audioOnly, task.httpsAssist, task.copyPrefix,
                             downloadCookieFile, generation);
                 }
             } finally { workerLogUrl.remove(); }
@@ -1494,7 +1492,7 @@ public final class MainActivity extends Activity {
     }
 
     private void executeDownload(String url, File outputDirectory, String format,
-                                 boolean audioOnly, boolean httpsAssist, File cookieFile, long generation) {
+                                 boolean audioOnly, boolean httpsAssist, String copyPrefix, File cookieFile, long generation) {
         if (!isDownloadActive(generation)) return;
         HttpsConnectionAssist.Lease lease = null;
         try {
@@ -1509,7 +1507,7 @@ public final class MainActivity extends Activity {
                 lease = HttpsConnectionAssist.acquire();
                 logDownload("*** HTTPS 연결 보조 ON · 인증서 검증 유지");
             }
-            executeDownloadWithTransport(url, outputDirectory, format, audioOnly,
+            executeDownloadWithTransport(url, outputDirectory, format, audioOnly, copyPrefix,
                     cookieFile, generation, lease == null ? null : lease.proxyUrl());
         } catch (Exception error) {
             String detail = getString(R.string.https_assist_failed);
@@ -1525,7 +1523,7 @@ public final class MainActivity extends Activity {
     }
 
     private void executeDownloadWithTransport(String url, File outputDirectory, String format,
-                                 boolean audioOnly, File cookieFile, long generation, String proxyUrl) {
+                                 boolean audioOnly, String copyPrefix, File cookieFile, long generation, String proxyUrl) {
         if (!isDownloadActive(generation)) {
             return;
         }
@@ -1545,7 +1543,7 @@ public final class MainActivity extends Activity {
             try {
                 logDownload("구조화된 전체 사진·동영상 항목 우선 검사");
                 SocialImageDownloader.Result result = downloadSocialMedia(
-                        url, outputDirectory, cookieFile, false, true, generation);
+                        url, outputDirectory, cookieFile, false, true, copyPrefix, generation);
                 imageCount = result.imageCount;
                 directVideoCount = result.videoCount;
                 structuredHasVideo = result.hasVideo;
@@ -1585,7 +1583,7 @@ public final class MainActivity extends Activity {
             }
         }
 
-        if (imageCount == 0 && directVideoCount == 0) {
+        if (copyPrefix.isEmpty() && imageCount == 0 && directVideoCount == 0) {
             String existingMedia = ExistingDownloadLookup.findExistingMediaForUrl(
                     this, publicDownloadDirectory(), url, audioOnly, true);
             if (existingMedia != null) {
@@ -1673,11 +1671,7 @@ public final class MainActivity extends Activity {
         request.addOption("--yes-playlist");
         request.addOption("--no-mtime");
         request.addOption("--no-overwrites");
-        if (!singlePass) {
-            File archiveFile = new File(getNoBackupFilesDir(),
-                    audioOnly ? "download-archive-audio.txt" : "download-archive-video.txt");
-            request.addOption("--download-archive", archiveFile.getAbsolutePath());
-        }
+        // A persistent archive cannot tell whether the user deleted the output.
         if (audioOnly) {
             request.addOption("--extract-audio");
             request.addOption("--audio-format", "m4a");
@@ -1700,7 +1694,7 @@ public final class MainActivity extends Activity {
                 ? DownloadFormatSelector.forStreamVideo(format) : format);
         // Do not mistake a saved stream of another quality for the selected format.
         request.addOption("-o", DownloadFormatSelector.outputTemplate(
-                outputDirectory, audioOnly, singlePass && !audioOnly));
+                outputDirectory, audioOnly, singlePass && !audioOnly, copyPrefix));
 
         Map<String, String> filesBeforeVideoDownload =
                 DownloadArtifactTracker.snapshot(outputDirectory);
@@ -1843,7 +1837,7 @@ public final class MainActivity extends Activity {
             try {
                 logDownload("동영상 실패 후 민감 게시물 사진 폴백 검사");
                 SocialImageDownloader.Result result = downloadSocialMedia(
-                        url, outputDirectory, cookieFile, true, true, generation);
+                        url, outputDirectory, cookieFile, true, true, copyPrefix, generation);
                 imageCount = result.imageCount;
                 directVideoCount = result.videoCount;
                 structuredHasVideo = result.hasVideo;
@@ -1901,12 +1895,14 @@ public final class MainActivity extends Activity {
 
     private SocialImageDownloader.Result downloadSocialMedia(
             String url, File outputDirectory, File cookieFile,
-            boolean allowAmbiguousFallback, boolean downloadDirectVideos,
+            boolean allowAmbiguousFallback, boolean downloadDirectVideos, String copyPrefix,
             long generation) throws Exception {
         return SocialImageDownloader.download(
                 MainActivity.this, url, outputDirectory, cookieFile,
                 allowAmbiguousFallback, downloadDirectVideos,
                 new SocialImageDownloader.Listener() {
+                    @Override public String copyPrefix() { return copyPrefix; }
+
                     @Override
                     public void onTitle(String title) {
                         if (!isDownloadActive(generation)) {
@@ -2075,12 +2071,6 @@ public final class MainActivity extends Activity {
         }
         logDownload(skippedDuplicate ? "중복 파일 건너뜀"
                 : (success ? "작업 성공" : "작업 실패: " + detail));
-        DownloadQueue.Task finished = activeTask;
-        // Success here means the worker verified the saved output for the whole link; failed,
-        // partial and cancelled links (stale generation) are not recorded and stay retryable.
-        if (success && finished != null) {
-            DownloadedMediaHistory.record(this, finished.url, finished.format, finished.audioOnly);
-        }
         downloading = false;
         activeDownloadFuture = null;
         activeUrl = null;

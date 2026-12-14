@@ -93,6 +93,16 @@ final class ExistingDownloadLookup {
         return null;
     }
 
+    // A stale MediaStore row may outlive a file removed through a file manager.
+    private static boolean readable(Context context, Uri collection, long id) {
+        Uri uri = android.content.ContentUris.withAppendedId(collection, id);
+        try (java.io.InputStream input = context.getContentResolver().openInputStream(uri)) {
+            return input != null && input.read() >= 0;
+        } catch (java.io.IOException | RuntimeException unavailable) {
+            return false;
+        }
+    }
+
     /** True when a non-empty, completed file with this exact name already exists in Download/YTDown. */
     static boolean fileExists(Context context, File outputDirectory, String fileName) {
         if (fileName == null || fileName.isEmpty() || IncompleteFiles.partial(fileName)) {
@@ -117,7 +127,8 @@ final class ExistingDownloadLookup {
                     + MediaStore.MediaColumns.RELATIVE_PATH + "=?)";
             String[] args = {fileName, RELATIVE_PATH_SLASH, RELATIVE_PATH_PLAIN};
             try (Cursor cursor = context.getContentResolver().query(collection, columns, where, args, null)) {
-                return cursor != null && cursor.moveToFirst();
+                return cursor != null && cursor.moveToFirst()
+                        && readable(context, collection, cursor.getLong(0));
             }
         } catch (Exception ignored) {
             return false;
@@ -138,7 +149,8 @@ final class ExistingDownloadLookup {
         if (context == null || Build.VERSION.SDK_INT < 29) return null;
         try {
             Uri collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
-            String[] columns = {MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE};
+            String[] columns = {MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE,
+                    MediaStore.MediaColumns._ID};
             String where = MediaStore.MediaColumns.IS_PENDING + "=0 AND "
                     + MediaStore.MediaColumns.SIZE + ">0 AND ("
                     + MediaStore.MediaColumns.RELATIVE_PATH + "=? OR "
@@ -150,7 +162,8 @@ final class ExistingDownloadLookup {
                 while (cursor.moveToNext()) {
                     String name = cursor.getString(0);
                     long size = cursor.getLong(1);
-                    if (size > 0 && matchesExistingMediaFile(name, mediaId, audioOnly)) {
+                    if (size > 0 && matchesExistingMediaFile(name, mediaId, audioOnly)
+                            && readable(context, collection, cursor.getLong(2))) {
                         return name;
                     }
                 }

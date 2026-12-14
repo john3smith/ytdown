@@ -60,6 +60,28 @@ public class ExistingDownloadLookupTest {
     }
 
     @Test
+    public void deletionAllowsRetryAndCopyKeepsOriginal() throws Exception {
+        File dir = temporary.newFolder("retry");
+        String url = "https://youtu.be/dQw4w9WgXcQ";
+        File original = new File(dir, "Video [dQw4w9WgXcQ]-001.mp4");
+        Files.write(original.toPath(), new byte[]{1});
+        DownloadQueue queue = new DownloadQueue();
+        assertTrue(queue.offer(new DownloadQueue.Task(url, "best", false, false, false, true), null));
+        DownloadQueue.Task copy = queue.poll();
+        assertFalse(copy.copyPrefix.isEmpty());
+        assertTrue(new DownloadQueue.Task(url, "best").copyPrefix.isEmpty());
+        String template = DownloadFormatSelector.outputTemplate(dir, false, false, copy.copyPrefix);
+        assertTrue(new File(template).getName().startsWith(copy.copyPrefix));
+        File second = new File(dir, copy.copyPrefix + original.getName());
+        Files.write(second.toPath(), new byte[]{2});
+        assertEquals(1, Files.readAllBytes(original.toPath())[0]);
+        Files.delete(original.toPath());
+        assertEquals(second.getName(), ExistingDownloadLookup.findExistingMediaForUrl(null, dir, url, false, false));
+        Files.delete(second.toPath());
+        assertNull(ExistingDownloadLookup.findExistingMediaForUrl(null, dir, url, false, false));
+    }
+
+    @Test
     public void recognizesBothYtDlpAlreadyDownloadedAndArchiveLines() {
         assertTrue(ExistingDownloadLookup.isAlreadyDownloadedOutput(
                 "[download] /storage/emulated/0/Download/YTDown/test [abc]-001.mp4 has already been downloaded"));

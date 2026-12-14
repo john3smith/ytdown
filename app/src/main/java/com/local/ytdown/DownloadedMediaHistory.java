@@ -1,29 +1,16 @@
 package com.local.ytdown;
 
-import android.content.Context;
-import android.content.SharedPreferences;
 import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Private record of media links whose download finished with verified output. Single links,
- * queued links, and account rescans use it to skip media saved earlier; failed or cancelled
- * links are never recorded and remain retryable. Keys are SHA-256 digests of the canonical
- * link and download mode, values are save times.
- */
+/** URL normalization shared by the queue and on-disk media lookup. */
 final class DownloadedMediaHistory {
-    private static final String PREFERENCES = "downloaded_media_history";
-    private static final int MAX_ENTRIES = 20000;
-    private static final int PRUNE_TO = 18000;
     private static final Pattern X_STATUS_PATH = Pattern.compile(
             "^/(?:[^/]+|i/web)/status/(\\d+)(?:/.*)?$", Pattern.CASE_INSENSITIVE);
     private static final Pattern INSTAGRAM_MEDIA_PATH = Pattern.compile(
@@ -36,35 +23,6 @@ final class DownloadedMediaHistory {
     private DownloadedMediaHistory() {
     }
 
-    static boolean contains(Context context, String url, String format, boolean audioOnly) {
-        if (isCollectionUrl(url)) return false;
-        SharedPreferences preferences = preferences(context);
-        if (preferences.contains(key(url, format, audioOnly))) return true;
-        // Preserve history entries written by v1.9.44–v1.9.45 under the legacy key layout.
-        return preferences.contains(legacyKey(url, format, audioOnly));
-    }
-
-    static void record(Context context, String url, String format, boolean audioOnly) {
-        if (isCollectionUrl(url)) return;
-        SharedPreferences preferences = preferences(context);
-        SharedPreferences.Editor editor = preferences.edit()
-                .putLong(key(url, format, audioOnly), System.currentTimeMillis());
-        Map<String, ?> all = preferences.getAll();
-        if (all.size() >= MAX_ENTRIES) {
-            // Forget the oldest links so the private file stays bounded.
-            List<Map.Entry<String, ?>> entries = new ArrayList<>(all.entrySet());
-            entries.sort((left, right) -> Long.compare(time(left.getValue()), time(right.getValue())));
-            for (int index = 0; index < entries.size() - PRUNE_TO; index++) {
-                editor.remove(entries.get(index).getKey());
-            }
-        }
-        editor.apply();
-    }
-
-    /**
-     * Multi-item playlist links can grow over time; never block the whole collection link
-     * in history so individual items are deduplicated via yt-dlp's download archive instead.
-     */
     static boolean isCollectionUrl(String value) {
         String normalized = normalizeUrl(value);
         return normalized.startsWith("https://youtube.com/playlist?list=")
@@ -232,12 +190,4 @@ final class DownloadedMediaHistory {
         }
     }
 
-    private static long time(Object value) {
-        return value instanceof Long ? (Long) value : 0L;
-    }
-
-    private static SharedPreferences preferences(Context context) {
-        return context.getApplicationContext()
-                .getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
-    }
 }

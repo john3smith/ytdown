@@ -106,6 +106,8 @@ final class SocialImageDownloader {
             Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
 
     interface Listener {
+        default String copyPrefix() { return ""; }
+
         void onTitle(String title);
 
         void onProgress(int progress);
@@ -1792,7 +1794,7 @@ final class SocialImageDownloader {
     private static int downloadImages(Context context, List<String> urls, File outputDirectory,
                                       String title, boolean rejectThumbnailSizedFallback,
                                       Listener listener) throws Exception {
-        String baseName = sanitizeFileName(title);
+        String baseName = listener.copyPrefix() + sanitizeFileName(title);
         int skipped = 0;
         for (int index = 0; index < urls.size(); index++) {
             if (listener.isCancelled()) {
@@ -1916,7 +1918,7 @@ final class SocialImageDownloader {
     private static int downloadVideos(Context context, List<String> urls, File outputDirectory,
                                       String title, NetscapeCookieJar cookies, Listener listener)
             throws Exception {
-        String baseName = sanitizeFileName(title);
+        String baseName = listener.copyPrefix() + sanitizeFileName(title);
         int skipped = 0;
         for (int index = 0; index < urls.size(); index++) {
             if (listener.isCancelled()) {

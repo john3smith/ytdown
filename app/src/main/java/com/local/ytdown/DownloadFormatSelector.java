@@ -46,8 +46,13 @@ final class DownloadFormatSelector {
     }
 
     static String outputTemplate(File outputDirectory, boolean audioOnly, boolean streamFormat) {
+        return outputTemplate(outputDirectory, audioOnly, streamFormat, "");
+    }
+
+    static String outputTemplate(File outputDirectory, boolean audioOnly, boolean streamFormat,
+                                 String copyPrefix) {
         return new File(outputDirectory,
-                "%(title).165B [%(id)s]-%(autonumber)03d"
+                copyPrefix + "%(title).165B [%(id)s]-%(autonumber)03d"
                         + (audioOnly ? "-audio" : streamFormat ? "-%(format_id).30B" : "")
                         + ".%(ext)s").getAbsolutePath();
     }

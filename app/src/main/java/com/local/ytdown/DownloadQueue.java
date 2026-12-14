@@ -14,6 +14,7 @@ final class DownloadQueue {
         final boolean account;
         final boolean audioOnly;
         final boolean httpsAssist;
+        final String copyPrefix;
 
         Task(String url, String format) {
             this(url, format, false);
@@ -28,6 +29,12 @@ final class DownloadQueue {
         }
 
         Task(String url, String format, boolean account, boolean audioOnly, boolean httpsAssist) {
+            this(url, format, account, audioOnly, httpsAssist, false);
+        }
+
+        Task(String url, String format, boolean account, boolean audioOnly, boolean httpsAssist,
+             boolean saveCopy) {
+            copyPrefix = saveCopy && !account ? "copy-" + System.currentTimeMillis() + "-" : "";
             this.url = url;
             this.format = format;
             this.account = account;

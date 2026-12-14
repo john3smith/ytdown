@@ -230,6 +230,7 @@ final class DownloadQueueDialog {
         parts.add(activity.getString(task.account ? R.string.queue_kind_account
                 : R.string.queue_kind_single));
         parts.add(formatLabel(task));
+        if (!task.copyPrefix.isEmpty()) parts.add("한 번 더 저장");
         if (task.httpsAssist) parts.add(activity.getString(R.string.https_assist));
         if (item.rescan) parts.add(activity.getString(R.string.queue_kind_rescan));
         return TextUtils.join(" · ", parts);

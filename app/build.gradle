@@ -66,8 +66,8 @@ android {
         applicationId "com.local.ytdown"
         minSdk 24
         targetSdk 36
-        versionCode 87
-        versionName "1.9.48"
+        versionCode 88
+        versionName "1.9.49"
         testInstrumentationRunner "com.local.ytdown.StreamProgressInstrumentation"
 
         ndk {
