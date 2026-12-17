@@ -7,19 +7,29 @@ final class DownloadFormatSelector {
     }
 
     static String forQualityPosition(int position) {
-        switch (position) {
-            case 1:
-                return "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/"
-                        + "best[height<=1080][ext=mp4][vcodec!=none]/"
-                        + "best[height<=1080][vcodec!=none]";
-            case 2:
-                return "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/"
-                        + "best[height<=720][ext=mp4][vcodec!=none]/"
-                        + "best[height<=720][vcodec!=none]";
-            default:
-                return "bestvideo[ext=mp4]+bestaudio[ext=m4a]/"
-                        + "best[ext=mp4][vcodec!=none]/best[vcodec!=none]";
+        return video(position, "mp4", false);
+    }
+
+    static String video(int position, String ext, boolean stream) {
+        String limit = position == 1 ? "[height<=1080]" : position == 2 ? "[height<=720]" : "";
+        String combined = "best" + limit;
+        String fallback = combined + "[vcodec!=none]";
+        String preferred = combined + "[ext=" + ext + "][vcodec!=none]";
+        if (stream) return preferred + "/" + fallback;
+        String split = "bestvideo" + limit;
+        if ("mkv".equals(ext)) {
+            return preferred + "/" + split + "+bestaudio/" + fallback;
         }
+        String audio = "webm".equals(ext) ? "webm" : "m4a";
+        return split + "[ext=" + ext + "]+bestaudio[ext=" + audio + "]/"
+                + preferred + "/" + split + "+bestaudio/" + fallback;
+    }
+
+    static String extension(String format) {
+        if (forMode(0, true).equals(format)) return "m4a";
+        if (format.contains("[ext=webm]")) return "webm";
+        if (format.contains("[ext=mkv]")) return "mkv";
+        return "mp4";
     }
 
     static String outputTemplate(File outputDirectory) {
@@ -33,9 +43,9 @@ final class DownloadFormatSelector {
 
     static String forStreamVideo(String selectedFormat) {
         for (int position = 0; position < 3; position++) {
-            if (forQualityPosition(position).equals(selectedFormat)) {
-                String limit = position == 1 ? "[height<=1080]" : position == 2 ? "[height<=720]" : "";
-                return "best" + limit + "[ext=mp4][vcodec!=none]/best" + limit + "[vcodec!=none]";
+            String ext = extension(selectedFormat);
+            if (video(position, ext, false).equals(selectedFormat)) {
+                return video(position, ext, true);
             }
         }
         return selectedFormat;

@@ -240,8 +240,8 @@ final class DownloadQueueDialog {
         if (task.audioOnly) return activity.getString(R.string.queue_format_audio);
         String[] qualities = activity.getResources().getStringArray(R.array.quality_options);
         for (int position = 0; position < qualities.length; position++) {
-            if (DownloadFormatSelector.forQualityPosition(position).equals(task.format)) {
-                return qualities[position];
+            if (DownloadFormatSelector.video(position, DownloadFormatSelector.extension(task.format), false).equals(task.format)) {
+                return DownloadFormatSelector.extension(task.format) + " · " + qualities[position];
             }
         }
         return activity.getString(R.string.queue_format_custom);

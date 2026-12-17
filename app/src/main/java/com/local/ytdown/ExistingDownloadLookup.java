@@ -81,11 +81,16 @@ final class ExistingDownloadLookup {
 
     /** Pure filesystem scan for a completed file matching [mediaId] and download mode. */
     static String findInDirectory(File directory, String mediaId, boolean audioOnly) {
+        return findInDirectory(directory, mediaId, audioOnly, "");
+    }
+
+    static String findInDirectory(File directory, String mediaId, boolean audioOnly, String suffix) {
         if (directory == null || mediaId == null || !directory.isDirectory()) return null;
         File[] files = directory.listFiles();
         if (files == null) return null;
         for (File file : files) {
             if (file.isFile() && file.length() > 0
+                    && file.getName().toLowerCase(java.util.Locale.ROOT).endsWith(suffix)
                     && matchesExistingMediaFile(file.getName(), mediaId, audioOnly)) {
                 return file.getName();
             }
@@ -142,9 +147,15 @@ final class ExistingDownloadLookup {
     static String findExistingMediaForUrl(Context context, File outputDirectory,
                                           String url, boolean audioOnly,
                                           boolean allowSocialVideo) {
+        return findExistingMediaForUrl(context, outputDirectory, url, audioOnly, allowSocialVideo, "");
+    }
+
+    static String findExistingMediaForUrl(Context context, File outputDirectory, String url,
+                                          boolean audioOnly, boolean allowSocialVideo, String extension) {
+        String suffix = extension.isEmpty() ? "" : "." + extension;
         String mediaId = mediaIdForUrl(url, audioOnly, allowSocialVideo);
         if (mediaId == null) return null;
-        String directMatch = findInDirectory(outputDirectory, mediaId, audioOnly);
+        String directMatch = findInDirectory(outputDirectory, mediaId, audioOnly, suffix);
         if (directMatch != null) return directMatch;
         if (context == null || Build.VERSION.SDK_INT < 29) return null;
         try {
@@ -163,6 +174,7 @@ final class ExistingDownloadLookup {
                     String name = cursor.getString(0);
                     long size = cursor.getLong(1);
                     if (size > 0 && matchesExistingMediaFile(name, mediaId, audioOnly)
+                            && name.toLowerCase(java.util.Locale.ROOT).endsWith(suffix)
                             && readable(context, collection, cursor.getLong(2))) {
                         return name;
                     }

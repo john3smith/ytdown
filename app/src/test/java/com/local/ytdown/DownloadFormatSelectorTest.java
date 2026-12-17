@@ -65,4 +65,19 @@ public class DownloadFormatSelectorTest {
         assertTrue(DownloadFormatSelector.forStreamVideo(DownloadFormatSelector.forQualityPosition(2)).contains("height<=720"));
         assertEquals("custom", DownloadFormatSelector.forStreamVideo("custom"));
     }
+
+    @Test public void preferredContainerAndFallbackRespectQuality() {
+        for (String ext : new String[]{"mp4", "webm", "mkv"}) {
+            String format = DownloadFormatSelector.video(2, ext, false);
+            assertEquals(ext, DownloadFormatSelector.extension(format));
+            for (String selector : new String[]{format, DownloadFormatSelector.forStreamVideo(format)}) {
+                assertTrue(selector.split("/")[0].contains("[ext=" + ext + "]"));
+                for (String alternative : selector.split("/")) {
+                    assertTrue(alternative.contains("[height<=720]"));
+                }
+                assertTrue(selector.endsWith("/best[height<=720][vcodec!=none]"));
+            }
+        }
+        assertEquals("m4a", DownloadFormatSelector.extension(DownloadFormatSelector.forMode(1, true)));
+    }
 }

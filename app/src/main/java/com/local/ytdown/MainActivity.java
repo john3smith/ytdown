@@ -95,7 +95,17 @@ public final class MainActivity extends Activity {
     private Spinner loginPlatformSpinner;
     private Switch immediateDownloadSwitch;
     private Switch wifiOnlySwitch;
-    private Switch audioOnlySwitch;
+    private Spinner extensionSpinner;
+    private static final String PREF_EXTENSION = "output_extension";
+    private static final String[] EXTENSIONS = {"mp4", "webm", "mkv", "m4a"};
+
+    private String selectedExtension() {
+        return EXTENSIONS[Math.max(0, extensionSpinner.getSelectedItemPosition())];
+    }
+
+    private boolean audioSelected() {
+        return "m4a".equals(selectedExtension());
+    }
     private Switch saveCopySwitch;
     private Switch httpsAssistSwitch;
     private ProgressBar progressBar;
@@ -371,17 +381,13 @@ public final class MainActivity extends Activity {
         });
         root.addView(wifiOnlySwitch, matchWrap(dp(12)));
 
-        audioOnlySwitch = new Switch(this);
-        audioOnlySwitch.setText(R.string.audio_only);
-        audioOnlySwitch.setTextColor(getColor(R.color.text_primary));
-        audioOnlySwitch.setChecked(getSharedPreferences(UI_PREFERENCES, MODE_PRIVATE)
-                .getBoolean(PREF_AUDIO_ONLY, false));
-        audioOnlySwitch.setOnCheckedChangeListener((button, checked) -> {
-            getSharedPreferences(UI_PREFERENCES, MODE_PRIVATE).edit()
-                    .putBoolean(PREF_AUDIO_ONLY, checked).apply();
-            if (qualitySpinner != null) qualitySpinner.setEnabled(!checked);
-        });
-        root.addView(audioOnlySwitch, matchWrap(dp(12)));
+        extensionSpinner = new Spinner(this, Spinner.MODE_DIALOG);
+        extensionSpinner.setPrompt("저장 확장자");
+        extensionSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1,
+                new String[]{"MP4 영상", "WebM 영상", "MKV 영상", "M4A 음원 추출"}));
+        android.content.SharedPreferences prefs = getSharedPreferences(UI_PREFERENCES, MODE_PRIVATE);
+        String saved = prefs.getString(PREF_EXTENSION, prefs.getBoolean(PREF_AUDIO_ONLY, false) ? "m4a" : "mp4");
+        extensionSpinner.setSelection(Math.max(0, java.util.Arrays.asList(EXTENSIONS).indexOf(saved)));
 
         httpsAssistSwitch = new Switch(this);
         httpsAssistSwitch.setText(R.string.https_assist);
@@ -404,7 +410,7 @@ public final class MainActivity extends Activity {
                 this, R.array.quality_options, android.R.layout.simple_spinner_item);
         qualityAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         qualitySpinner.setAdapter(qualityAdapter);
-        qualitySpinner.setEnabled(!audioOnlySwitch.isChecked());
+        qualitySpinner.setEnabled(!audioSelected());
         qualitySpinner.setPadding(dp(10), 0, dp(10), 0);
         qualitySpinner.setBackground(rounded(Color.WHITE, getColor(R.color.border), 1, 6));
         root.addView(qualitySpinner, new LinearLayout.LayoutParams(
@@ -565,6 +571,20 @@ public final class MainActivity extends Activity {
         options.setBackground(rounded(getColor(R.color.input_surface), Color.TRANSPARENT, 0, 16));
         options.setId(R.id.download_options_panel);
         options.setVisibility(View.GONE);
+        TextView extensionLabel = new TextView(this);
+        extensionLabel.setText("저장 확장자");
+        extensionLabel.setTextColor(getColor(R.color.text_primary));
+        extensionLabel.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        extensionLabel.setTextSize(13);
+        place(options, extensionLabel, 4);
+        extensionSpinner.setMinimumHeight(dp(52));
+        extensionSpinner.setBackground(rounded(Color.WHITE, getColor(R.color.border), 1, 12));
+        place(options, extensionSpinner, 4);
+        TextView fallbackHint = new TextView(this);
+        fallbackHint.setText("선택한 영상 형식이 없으면 다른 형식으로 저장합니다.");
+        fallbackHint.setTextColor(getColor(R.color.text_secondary));
+        fallbackHint.setTextSize(12);
+        place(options, fallbackHint, 4);
         qualityLabel.setTextSize(13);
         place(options, qualityLabel, 4);
         qualitySpinner.setMinimumHeight(dp(52));
@@ -575,7 +595,7 @@ public final class MainActivity extends Activity {
         saveCopySwitch.setTextColor(getColor(R.color.text_primary));
         saveCopySwitch.setSingleLine(false);
         saveCopySwitch.setSwitchPadding(dp(12));
-        for (Switch toggle : new Switch[]{saveCopySwitch, audioOnlySwitch, immediateDownloadSwitch, wifiOnlySwitch, httpsAssistSwitch}) {
+        for (Switch toggle : new Switch[]{saveCopySwitch, immediateDownloadSwitch, wifiOnlySwitch, httpsAssistSwitch}) {
             toggle.setTextSize(13);
             toggle.setMinHeight(dp(52));
             toggle.setPadding(0, dp(6), 0, dp(6));
@@ -597,7 +617,7 @@ public final class MainActivity extends Activity {
                 rounded(Color.WHITE, Color.TRANSPARENT, 0, 14)));
         Runnable optionSummary = () -> {
             boolean expanded = options.getVisibility() == View.VISIBLE;
-            String selected = audioOnlySwitch.isChecked() ? "M4A 음원" : qualitySpinner.getSelectedItem() + " · 동영상";
+            String selected = audioSelected() ? "M4A 음원" : extensionSpinner.getSelectedItem() + " · " + qualitySpinner.getSelectedItem();
             if (saveCopySwitch.isChecked()) selected += " · 한 번 더 저장";
             String action = getString(expanded ? R.string.collapse_download_options : R.string.expand_download_options);
             android.text.SpannableString label = new android.text.SpannableString(action + "\n" + selected);
@@ -619,10 +639,14 @@ public final class MainActivity extends Activity {
             @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) { optionSummary.run(); }
             @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { optionSummary.run(); }
         });
-        audioOnlySwitch.setOnCheckedChangeListener((button, checked) -> {
-            getSharedPreferences(UI_PREFERENCES, MODE_PRIVATE).edit().putBoolean(PREF_AUDIO_ONLY, checked).apply();
-            qualitySpinner.setEnabled(!checked);
-            optionSummary.run();
+        extensionSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                getSharedPreferences(UI_PREFERENCES, MODE_PRIVATE).edit()
+                        .putString(PREF_EXTENSION, selectedExtension()).apply();
+                qualitySpinner.setEnabled(!audioSelected());
+                optionSummary.run();
+            }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
         });
         optionSummary.run();
         saveCopySwitch.setOnCheckedChangeListener((button, checked) -> optionSummary.run());
@@ -906,7 +930,7 @@ public final class MainActivity extends Activity {
             return;
         }
 
-        enqueueTask(new DownloadQueue.Task(url, selectedFormat(), true, audioOnlySwitch.isChecked(),
+        enqueueTask(new DownloadQueue.Task(url, selectedFormat(), true, audioSelected(),
                 httpsAssistSwitch.isChecked()));
     }
 
@@ -1116,7 +1140,7 @@ public final class MainActivity extends Activity {
     private boolean isBulkMediaAlreadyDownloaded(String url, String format, boolean audioOnly) {
         // Social posts may have several files. Check each one after discovery.
         return ExistingDownloadLookup.findExistingMediaForUrl(
-                this, publicDownloadDirectory(), url, audioOnly, false) != null;
+                this, publicDownloadDirectory(), url, audioOnly, false, DownloadFormatSelector.extension(format)) != null;
     }
 
     private File publicDownloadDirectory() {
@@ -1129,7 +1153,7 @@ public final class MainActivity extends Activity {
         if (task == null || task.account) return null;
         if (!task.copyPrefix.isEmpty()) return null;
         String existing = ExistingDownloadLookup.findExistingMediaForUrl(
-                this, publicDownloadDirectory(), task.url, task.audioOnly, false);
+                this, publicDownloadDirectory(), task.url, task.audioOnly, false, DownloadFormatSelector.extension(task.format));
         if (existing != null) {
             return "이미 저장된 파일 확인(" + existing + "): 중복 다운로드를 건너뛰었습니다.";
         }
@@ -1187,7 +1211,7 @@ public final class MainActivity extends Activity {
 
     private void enqueueOrStart(String url, String format) {
         enqueueTask(new DownloadQueue.Task(DownloadUrlPolicy.normalize(url), format,
-                false, audioOnlySwitch.isChecked(), httpsAssistSwitch.isChecked(), saveCopySwitch.isChecked()));
+                false, audioSelected(), httpsAssistSwitch.isChecked(), saveCopySwitch.isChecked()));
     }
 
     private void enqueueTask(DownloadQueue.Task task) {
@@ -1585,7 +1609,7 @@ public final class MainActivity extends Activity {
 
         if (copyPrefix.isEmpty() && imageCount == 0 && directVideoCount == 0) {
             String existingMedia = ExistingDownloadLookup.findExistingMediaForUrl(
-                    this, publicDownloadDirectory(), url, audioOnly, true);
+                    this, publicDownloadDirectory(), url, audioOnly, true, DownloadFormatSelector.extension(format));
             if (existingMedia != null) {
                 logDownload("이미 저장된 파일 확인(" + existingMedia + "): yt-dlp 다운로드 건너뜀");
                 runOnUiThread(() -> finishDownload(generation, true, null, true));
@@ -1681,7 +1705,9 @@ public final class MainActivity extends Activity {
             request.addOption("--print", "after_move:"
                     + DownloadArtifactTracker.AUDIO_PATH_MARKER + "%(filepath)j");
         } else {
-            request.addOption("--merge-output-format", "mp4");
+            if ("mkv".equals(DownloadFormatSelector.extension(format))) {
+                request.addOption("--merge-output-format", "mkv");
+            }
             if (singlePass) {
                 request.addOption("--print", "after_move:"
                         + DownloadArtifactTracker.VIDEO_PATH_MARKER + "%(filepath)j");
@@ -2141,7 +2167,7 @@ public final class MainActivity extends Activity {
         bulkDownloadButton.setEnabled(engineReady);
         cancelButton.setEnabled(active || bulkMode || downloadQueue.size() > 0);
         urlInput.setEnabled(true);
-        qualitySpinner.setEnabled(!audioOnlySwitch.isChecked());
+        qualitySpinner.setEnabled(!audioSelected());
     }
 
     private void pasteUrl() {
@@ -2374,8 +2400,8 @@ public final class MainActivity extends Activity {
     }
 
     private String selectedFormat() {
-        return DownloadFormatSelector.forMode(
-                qualitySpinner.getSelectedItemPosition(), audioOnlySwitch.isChecked());
+        return audioSelected() ? DownloadFormatSelector.forMode(0, true)
+                : DownloadFormatSelector.video(qualitySpinner.getSelectedItemPosition(), selectedExtension(), false);
     }
 
     private String getAppVersionName() {

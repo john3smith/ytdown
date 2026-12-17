@@ -77,6 +77,8 @@ public class ExistingDownloadLookupTest {
         assertEquals(1, Files.readAllBytes(original.toPath())[0]);
         Files.delete(original.toPath());
         assertEquals(second.getName(), ExistingDownloadLookup.findExistingMediaForUrl(null, dir, url, false, false));
+        assertNull(ExistingDownloadLookup.findExistingMediaForUrl(null, dir, url, false, false, "webm"));
+        assertEquals(second.getName(), ExistingDownloadLookup.findExistingMediaForUrl(null, dir, url, false, false, "mp4"));
         Files.delete(second.toPath());
         assertNull(ExistingDownloadLookup.findExistingMediaForUrl(null, dir, url, false, false));
     }
