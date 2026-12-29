@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 final class DownloadQueue {
-    static final int MAX_PENDING = 10;
+    static final int MAX_PENDING = 50;
 
     static final class Task {
         final String url;
@@ -46,7 +46,7 @@ final class DownloadQueue {
     private final Deque<Task> pending = new ArrayDeque<>();
 
     boolean offer(Task task, String activeUrl) {
-        if (sameUrl(task.url, activeUrl) || contains(task.url) || pending.size() >= MAX_PENDING) {
+        if (sameUrl(task.url, activeUrl) || contains(task.url) || isFull()) {
             return false;
         }
         pending.addLast(task);

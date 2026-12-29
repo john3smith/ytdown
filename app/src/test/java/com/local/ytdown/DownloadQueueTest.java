@@ -57,17 +57,26 @@ public class DownloadQueueTest {
     }
 
     @Test
-    public void keepsTenPendingTasksInFifoOrder() {
+    public void keepsFiftyPendingTasksInFifoOrderAndReusesFreedSlot() {
         DownloadQueue queue = new DownloadQueue();
-        for (int i = 1; i <= 10; i++) {
+        for (int i = 1; i <= 50; i++) {
+            assertFalse(queue.isFull());
             assertTrue(queue.offer(new DownloadQueue.Task("https://x.com/status/" + i, "best"),
                     "https://x.com/status/active"));
         }
 
         assertTrue(queue.isFull());
-        assertFalse(queue.offer(new DownloadQueue.Task("https://x.com/status/11", "best"), null));
+        DownloadQueue.Task next = new DownloadQueue.Task("https://x.com/status/51", "best");
+        assertFalse(queue.offer(next, null));
+        assertEquals(50, queue.size());
         assertEquals("https://x.com/status/1", queue.poll().url);
-        assertEquals(9, queue.size());
+        assertFalse(queue.isFull());
+        assertTrue(queue.offer(next, null));
+        assertTrue(queue.isFull());
+        for (int i = 2; i <= 51; i++) {
+            assertEquals("https://x.com/status/" + i, queue.poll().url);
+        }
+        assertEquals(0, queue.size());
     }
 
     @Test

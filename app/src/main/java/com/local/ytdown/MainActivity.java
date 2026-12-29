@@ -459,7 +459,7 @@ public final class MainActivity extends Activity {
         root.addView(statusRow);
 
         queueStatusText = new TextView(this);
-        queueStatusText.setText(getString(R.string.queue_status, 0));
+        queueStatusText.setText(getString(R.string.queue_status, 0, DownloadQueue.MAX_PENDING));
         queueStatusText.setTextColor(getColor(R.color.text_secondary));
         queueStatusText.setTextSize(13);
         LinearLayout queueRow = new LinearLayout(this);
@@ -730,8 +730,7 @@ public final class MainActivity extends Activity {
     }
 
     private void showUsage() {
-        String guide = getString(R.string.usage_guide)
-                .replace("최대 5개", "최대 10개")
+        String guide = getString(R.string.usage_guide, DownloadQueue.MAX_PENDING)
                 + getString(R.string.usage_queue_addendum)
                 + getString(R.string.usage_audio_addendum);
         new AlertDialog.Builder(this)
@@ -1246,7 +1245,8 @@ public final class MainActivity extends Activity {
                 return;
             }
             if (downloadQueue.isFull()) {
-                toast(R.string.queue_full);
+                Toast.makeText(this, getString(R.string.queue_full, DownloadQueue.MAX_PENDING),
+                        Toast.LENGTH_SHORT).show();
                 return;
             }
             downloadQueue.offer(task, activeUrl);
@@ -1391,7 +1391,7 @@ public final class MainActivity extends Activity {
                     : bulkMode
                     ? (bulkScanning ? "계정 미디어 검색 중" : getString(R.string.bulk_progress, bulkProcessed(), bulkTotal))
                             + " · 대기 " + downloadQueue.size() + "개"
-                    : getString(R.string.queue_status, downloadQueue.size()));
+                    : getString(R.string.queue_status, downloadQueue.size(), DownloadQueue.MAX_PENDING));
         }
         if (queueListButton != null) {
             queueListButton.setEnabled(downloadQueue.size() > 0 || accountTask != null);
