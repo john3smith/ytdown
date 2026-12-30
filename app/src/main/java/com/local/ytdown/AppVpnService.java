@@ -63,15 +63,16 @@ public final class AppVpnService extends VpnService {
                     new Intent(this, AppVpnService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
             if (Build.VERSION.SDK_INT >= 26) {
                 getSystemService(NotificationManager.class).createNotificationChannel(
-                        new NotificationChannel(CHANNEL, "앱별 HTTPS 우회", NotificationManager.IMPORTANCE_LOW));
+                        new NotificationChannel(CHANNEL, getString(R.string.app_vpn), NotificationManager.IMPORTANCE_LOW));
             }
+            String title = getString(R.string.app_name) + " · " + getString(R.string.app_vpn);
             startForeground(NOTIFICATION, new NotificationCompat.Builder(this, CHANNEL)
                     .setSmallIcon(android.R.drawable.ic_lock_lock).setOngoing(true)
-                    .setContentTitle("YTDown · 앱별 HTTPS 우회")
+                    .setContentTitle(title)
                     .setContentText("선택한 앱 " + selected.size() + "개에 적용 중")
                     .setContentIntent(show).addAction(0, "끄기", stop).build());
 
-            Builder builder = new Builder().setSession("YTDown · 앱별 HTTPS 우회")
+            Builder builder = new Builder().setSession(title)
                     .setConfigureIntent(show).setMtu(1500)
                     .addAddress("10.86.0.1", 32).addAddress("fd86:8741::1", 128)
                     .addRoute("0.0.0.0", 0).addRoute("::", 0);

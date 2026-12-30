@@ -58,7 +58,7 @@ public final class AppVpnActivity extends Activity {
         content.setFocusableInTouchMode(true);
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        TextView heading = line("앱별 HTTPS 우회", 21);
+        TextView heading = line(getString(R.string.app_vpn), 21);
         heading.setTypeface(Typeface.DEFAULT_BOLD);
         line("선택한 앱의 통신만 이 기기의 로컬 VPN으로 처리합니다. 다른 VPN과 동시에 쓸 수 없습니다. 앱을 바꾸려면 먼저 꺼 주세요.", 14);
         status = line("", 15);

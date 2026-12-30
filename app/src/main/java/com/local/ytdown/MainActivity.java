@@ -391,6 +391,8 @@ public final class MainActivity extends Activity {
 
         httpsAssistSwitch = new Switch(this);
         httpsAssistSwitch.setText(R.string.https_assist);
+        httpsAssistSwitch.setSingleLine(false);
+        httpsAssistSwitch.setSwitchPadding(dp(12));
         httpsAssistSwitch.setTextColor(getColor(R.color.text_primary));
         httpsAssistSwitch.setChecked(HttpsConnectionAssist.enabled(this));
         httpsAssistSwitch.setOnCheckedChangeListener((button, checked) ->
@@ -670,11 +672,6 @@ public final class MainActivity extends Activity {
         webPageButton.setTextSize(12);
         place(composer, webPageButton, 0);
         place(root, composer, 16);
-        Button appVpn = commandButton(R.string.app_vpn, false);
-        appVpn.setEllipsize(null);
-        appVpn.setMaxLines(Integer.MAX_VALUE);
-        appVpn.setOnClickListener(v -> startActivity(new Intent(this, AppVpnActivity.class)));
-        place(root, appVpn, 12);
 
         LinearLayout progress = dashboardCard("다운로드 현황", null);
         progress.setId(R.id.progress_card);
@@ -718,6 +715,11 @@ public final class MainActivity extends Activity {
 
         LinearLayout tools = dashboardCard("관리 및 안내", null);
         tools.setId(R.id.tools_card);
+        Button appVpn = commandButton(R.string.app_vpn, true);
+        appVpn.setEllipsize(null);
+        appVpn.setMaxLines(Integer.MAX_VALUE);
+        appVpn.setOnClickListener(v -> startActivity(new Intent(this, AppVpnActivity.class)));
+        place(tools, appVpn, 8);
         place(tools, logButton, 8);
         place(tools, incompleteButton, 8);
         Button privacy = commandButton(R.string.usage, false);
