@@ -11,4 +11,7 @@
     <color name="input_surface">#F6F8FC</color>
     <color name="options_surface">#EDF1FF</color>
     <color name="disabled_text">#8490A6</color>
+    <color name="vpn_fill">#E4EAFA</color>
+    <color name="vpn_border">#C5D2EF</color>
+    <color name="vpn_ink">#415B91</color>
 </resources>

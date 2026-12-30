@@ -715,7 +715,10 @@ public final class MainActivity extends Activity {
 
         LinearLayout tools = dashboardCard("관리 및 안내", null);
         tools.setId(R.id.tools_card);
-        Button appVpn = commandButton(R.string.app_vpn, true);
+        Button appVpn = commandButton(R.string.app_vpn, false);
+        appVpn.setTextColor(getColor(R.color.vpn_ink));
+        appVpn.setBackground(new android.graphics.drawable.RippleDrawable(
+                ColorStateList.valueOf(0x18415B91), getDrawable(R.drawable.vpn_pastel), null));
         appVpn.setEllipsize(null);
         appVpn.setMaxLines(Integer.MAX_VALUE);
         appVpn.setOnClickListener(v -> startActivity(new Intent(this, AppVpnActivity.class)));

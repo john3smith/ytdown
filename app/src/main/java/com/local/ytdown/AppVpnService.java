@@ -27,7 +27,7 @@ public final class AppVpnService extends VpnService {
     private static final int NOTIFICATION = 3415;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     static Set<String> running = Collections.emptySet();
-    static long connections;
+    static Runnable statusChanged;
     private boolean opened;
 
     private static native int openTunnel(int fd);
@@ -53,10 +53,14 @@ public final class AppVpnService extends VpnService {
             shutdown();
             return START_NOT_STICKY;
         }
-        if (opened) return START_NOT_STICKY;
         try {
             Set<String> selected = selection(this);
-            if (selected.isEmpty() || prepare(this) != null) throw new IOException();
+            if (selected.isEmpty()) {
+                shutdown();
+                return START_NOT_STICKY;
+            }
+            if (opened && selected.equals(running)) return START_NOT_STICKY;
+            if (prepare(this) != null) throw new IOException();
             Intent settings = new Intent(this, AppVpnActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
             PendingIntent show = PendingIntent.getActivity(this, 0, settings, PendingIntent.FLAG_IMMUTABLE);
             PendingIntent stop = PendingIntent.getService(this, 1,
@@ -84,10 +88,18 @@ public final class AppVpnService extends VpnService {
             if (Build.VERSION.SDK_INT >= 29) builder.setMetered(false);
             System.loadLibrary("appvpn");
             try (ParcelFileDescriptor tunnel = builder.establish()) {
-                if (tunnel == null || openTunnel(tunnel.getFd()) != 1) throw new IOException();
+                if (tunnel == null) throw new IOException();
+                // Replace the old tunnel only after Android accepted the new allowlist.
+                if (opened) {
+                    MAIN.removeCallbacks(monitor);
+                    closeTunnel();
+                    opened = false;
+                }
+                if (openTunnel(tunnel.getFd()) != 1) throw new IOException();
                 opened = true;
             }
             running = Collections.unmodifiableSet(selected);
+            if (statusChanged != null) statusChanged.run();
             monitor.run();
         } catch (Exception | LinkageError error) {
             Toast.makeText(this, "시작하지 못했습니다. 선택한 앱과 VPN 권한을 확인해 주세요.", Toast.LENGTH_LONG).show();
@@ -99,8 +111,7 @@ public final class AppVpnService extends VpnService {
     private final Runnable monitor = new Runnable() {
         @Override public void run() {
             if (!opened) return;
-            connections = splitCount();
-            if (connections < 0) shutdown();
+            if (splitCount() < 0) shutdown();
             else MAIN.postDelayed(this, 2000);
         }
     };
@@ -117,7 +128,7 @@ public final class AppVpnService extends VpnService {
             closeTunnel();
         }
         running = Collections.emptySet();
-        connections = 0;
+        if (statusChanged != null) statusChanged.run();
         stopForeground(STOP_FOREGROUND_REMOVE);
     }
 
