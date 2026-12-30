@@ -2440,7 +2440,7 @@ public final class MainActivity extends Activity {
         faces.addState(new int[]{-android.R.attr.state_enabled}, rounded(getColor(R.color.input_surface), getColor(R.color.border), 1, 14));
         faces.addState(new int[]{}, primary ? getDrawable(R.drawable.vpn_pastel)
                 : rounded(Color.WHITE, getColor(R.color.border), 1, 14));
-        ColorStateList ripple = ColorStateList.valueOf(primary ? 0x18415B91 : 0x183D5AF1);
+        ColorStateList ripple = ColorStateList.valueOf(primary ? 0x18304775 : 0x183D5AF1);
         button.setBackground(new android.graphics.drawable.RippleDrawable(ripple, faces,
                 rounded(Color.WHITE, Color.TRANSPARENT, 0, 14)));
         return button;
