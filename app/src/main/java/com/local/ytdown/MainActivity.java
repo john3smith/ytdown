@@ -610,13 +610,9 @@ public final class MainActivity extends Activity {
         optionsButton.setMinHeight(dp(72));
         optionsButton.setMaxLines(Integer.MAX_VALUE);
         optionsButton.setEllipsize(null);
-        optionsButton.setPadding(dp(16), dp(12), dp(16), dp(12));
-        optionsButton.setTextColor(getColor(R.color.accent));
-        optionsButton.setCompoundDrawablePadding(dp(12));
-        optionsButton.setBackground(new android.graphics.drawable.RippleDrawable(
-                ColorStateList.valueOf(0x183D5AF1),
-                rounded(getColor(R.color.options_surface), getColor(R.color.accent), 1, 14),
-                rounded(Color.WHITE, Color.TRANSPARENT, 0, 14)));
+        optionsButton.setPadding(dp(12), dp(12), dp(12), dp(12));
+        optionsButton.setCompoundDrawablePadding(dp(6));
+        optionsButton.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
         Runnable optionSummary = () -> {
             boolean expanded = options.getVisibility() == View.VISIBLE;
             String selected = audioSelected() ? "M4A 음원" : extensionSpinner.getSelectedItem() + " · " + qualitySpinner.getSelectedItem();
@@ -715,10 +711,7 @@ public final class MainActivity extends Activity {
 
         LinearLayout tools = dashboardCard("관리 및 안내", null);
         tools.setId(R.id.tools_card);
-        Button appVpn = commandButton(R.string.app_vpn, false);
-        appVpn.setTextColor(getColor(R.color.vpn_ink));
-        appVpn.setBackground(new android.graphics.drawable.RippleDrawable(
-                ColorStateList.valueOf(0x18415B91), getDrawable(R.drawable.vpn_pastel), null));
+        Button appVpn = commandButton(R.string.app_vpn, true);
         appVpn.setEllipsize(null);
         appVpn.setMaxLines(Integer.MAX_VALUE);
         appVpn.setOnClickListener(v -> startActivity(new Intent(this, AppVpnActivity.class)));
@@ -2442,13 +2435,13 @@ public final class MainActivity extends Activity {
         button.setStateListAnimator(null);
         button.setElevation(0);
         button.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled}, new int[]{}},
-                new int[]{getColor(R.color.disabled_text), primary ? Color.WHITE : getColor(R.color.text_primary)}));
+                new int[]{getColor(R.color.disabled_text), getColor(primary ? R.color.vpn_ink : R.color.text_primary)}));
         android.graphics.drawable.StateListDrawable faces = new android.graphics.drawable.StateListDrawable();
         faces.addState(new int[]{-android.R.attr.state_enabled}, rounded(getColor(R.color.input_surface), getColor(R.color.border), 1, 14));
-        faces.addState(new int[]{}, rounded(
-                primary ? getColor(R.color.accent) : Color.WHITE,
-                primary ? getColor(R.color.accent) : getColor(R.color.border), 1, 14));
-        button.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x183D5AF1), faces,
+        faces.addState(new int[]{}, primary ? getDrawable(R.drawable.vpn_pastel)
+                : rounded(Color.WHITE, getColor(R.color.border), 1, 14));
+        ColorStateList ripple = ColorStateList.valueOf(primary ? 0x18415B91 : 0x183D5AF1);
+        button.setBackground(new android.graphics.drawable.RippleDrawable(ripple, faces,
                 rounded(Color.WHITE, Color.TRANSPARENT, 0, 14)));
         return button;
     }
