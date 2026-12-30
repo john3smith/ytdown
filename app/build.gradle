@@ -57,7 +57,20 @@ def preparePythonRuntime = tasks.register("preparePythonRuntime", Exec) {
     }
 }
 
+def vpnOutput = layout.buildDirectory.dir("generated/vpn/$targetAbi")
+def buildAppVpn = tasks.register("buildAppVpn", Exec) {
+    inputs.dir(rootProject.file("native-vpn"))
+    inputs.file(rootProject.file("tools/build_app_vpn.py"))
+    inputs.property("abi", targetAbi)
+    outputs.dir(vpnOutput)
+    commandLine (project.findProperty("runtimePython") ?: "python"), rootProject.file("tools/build_app_vpn.py"),
+            targetAbi, vpnOutput.get().asFile
+}
+tasks.named("preBuild").configure { dependsOn(buildAppVpn) }
+
 android {
+    sourceSets.main.jniLibs.srcDir(vpnOutput.map { it.dir("jni") })
+    sourceSets.main.assets.srcDir(vpnOutput.map { it.dir("assets") })
     sourceSets { androidTest { assets.srcDir(progressTestAssets) } }
     namespace "com.local.ytdown"
     compileSdk 36
@@ -66,8 +79,8 @@ android {
         applicationId "com.local.ytdown"
         minSdk 24
         targetSdk 36
-        versionCode 90
-        versionName "1.9.51"
+        versionCode 91
+        versionName "1.9.52"
         testInstrumentationRunner "com.local.ytdown.StreamProgressInstrumentation"
 
         ndk {

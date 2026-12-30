@@ -670,6 +670,11 @@ public final class MainActivity extends Activity {
         webPageButton.setTextSize(12);
         place(composer, webPageButton, 0);
         place(root, composer, 16);
+        Button appVpn = commandButton(R.string.app_vpn, false);
+        appVpn.setEllipsize(null);
+        appVpn.setMaxLines(Integer.MAX_VALUE);
+        appVpn.setOnClickListener(v -> startActivity(new Intent(this, AppVpnActivity.class)));
+        place(root, appVpn, 12);
 
         LinearLayout progress = dashboardCard("다운로드 현황", null);
         progress.setId(R.id.progress_card);

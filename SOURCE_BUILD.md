@@ -1,5 +1,11 @@
 # Source build prerequisites
 
+Install Go 1.27.3 or newer on PATH and set ANDROID_NDK_HOME to the NDK root.
+Gradle builds the local per-app VPN from native-vpn using the pinned gVisor
+netstack for the selected ABI. The helper includes Go and module license
+texts in assets/licenses/app-vpn. Run `go test .` from native-vpn for
+the host-side TLS framing tests. The JNI tunnel itself requires Android.
+
 The original build-apk.cmd expects local .tools installations, which are not
 included in GitHub. Install JDK 17, Android SDK 36, NDK 27.2.12479018,
 Python 3.12+ and Gradle 8.13 on the target
